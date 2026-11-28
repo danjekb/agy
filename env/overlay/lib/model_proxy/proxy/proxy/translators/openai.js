@@ -244,6 +244,18 @@ function mapGeminiToOpenAI(geminiBody, modelName, stateKey = modelName) {
         if (openaiTools.length > 0)
             payload.tools = openaiTools;
     }
+    if (typeof geminiBody.toolChoice !== 'undefined')
+        payload.tool_choice = geminiBody.toolChoice;
+    if (typeof geminiBody.parallelToolCalls !== 'undefined')
+        payload.parallel_tool_calls = geminiBody.parallelToolCalls;
+    if (typeof geminiBody.store !== 'undefined')
+        payload.store = geminiBody.store;
+    if (typeof geminiBody.serviceTier !== 'undefined')
+        payload.service_tier = geminiBody.serviceTier;
+    if (typeof geminiBody.prediction !== 'undefined')
+        payload.prediction = geminiBody.prediction;
+    if (typeof geminiBody.responseFormat !== 'undefined')
+        payload.response_format = geminiBody.responseFormat;
     return payload;
 }
 // ─── RESPONSE: OpenAI → Gemini ─────────────────────────────────────────────
