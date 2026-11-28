@@ -40,6 +40,8 @@ public final class AppLoader {
             hostTheme = "dark";
         } else if (theme != null && theme.mode() == com.agy.theme.ThemeColors.MODE_LIGHT) {
             hostTheme = "light";
+        } else if (theme != null && theme.mode() == com.agy.theme.ThemeColors.MODE_AMOLED) {
+            hostTheme = "amoled";
         } else {
             hostTheme = "system";
         }

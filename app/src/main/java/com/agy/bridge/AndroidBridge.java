@@ -106,6 +106,61 @@ public final class AndroidBridge {
     }
 
     @JavascriptInterface
+    public boolean getOfflineMode() {
+        return com.agy.offline.OfflinePrefs.isEnabled(appContext);
+    }
+
+    @JavascriptInterface
+    public boolean setOfflineMode(boolean enabled) {
+        com.agy.offline.OfflinePrefs.setEnabled(appContext, enabled);
+        java.io.File token = com.agy.oauth.OAuthTokenStore.tokenFile(appContext);
+        if (token != null && token.isFile()) {
+            java.io.File backup = new java.io.File(token.getParentFile(), "jetski-standalone-oauth-token.agy-backup");
+            try {
+                if (enabled && !backup.isFile()) {
+                    java.nio.file.Files.copy(token.toPath(), backup.toPath(),
+                            java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                    android.util.Log.i("AndroidBridge", "offline mode: backed up original token");
+                } else if (!enabled && backup.isFile()) {
+                    java.nio.file.Files.copy(backup.toPath(), token.toPath(),
+                            java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                    android.util.Log.i("AndroidBridge", "offline mode: restored original token");
+                }
+            } catch (Exception e) {
+                android.util.Log.w("AndroidBridge", "offline token backup/restore failed: " + e.getMessage());
+            }
+        }
+        return true;
+    }
+
+    @JavascriptInterface
+    public String getModelManagerUrl() {
+        return EngineConfigJson.readModelManagerUrl(appContext);
+    }
+
+    @JavascriptInterface
+    public void openModelManager() {
+        final String url = getModelManagerUrl();
+        final MainActivity act = activityRef != null ? activityRef.get() : MainActivity.activeActivity;
+        if (act != null) {
+            act.runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        android.content.Intent intent = new android.content.Intent(
+                                android.content.Intent.ACTION_VIEW,
+                                android.net.Uri.parse(url));
+                        intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                        act.startActivity(intent);
+                    } catch (Exception e) {
+                        android.util.Log.w("AndroidBridge", "Failed to open model manager: " + e.getMessage());
+                    }
+                }
+            });
+        }
+    }
+
+    @JavascriptInterface
     public void setDesktopMode(String token, boolean enabled) {
         if (matchesNativeBridgeToken(token)) {
             ui.setDesktopMode(enabled);

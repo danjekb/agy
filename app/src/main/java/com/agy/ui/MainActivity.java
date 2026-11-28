@@ -194,6 +194,12 @@ public class MainActivity extends Activity
                 WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
 
         themeManager = new ThemeManager(this);
+        themeManager.setOnThemeChanged(new Runnable() {
+            @Override
+            public void run() {
+                refreshTheme();
+            }
+        });
         themeManager.applyToActivity(this);
 
 

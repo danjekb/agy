@@ -21,6 +21,117 @@ def patch_main(file_path):
 
     modified = False
 
+
+    # 1. 10MB Attachment Limit (Leostryx)
+    cap_old = 'p.size>1048576)d?.("Text file size exceeds 1MB limit"),h(Yg.VALIDATION_CHECK_FAILED,Error("Text file size exceeds 1MB limit"))'
+    cap_new = 'p.size>10485760)d?.("Text file size exceeds 10MB limit"),h(Yg.VALIDATION_CHECK_FAILED,Error("Text file size exceeds 10MB limit"))'
+    if cap_old in content:
+        content = content.replace(cap_old, cap_new, 1)
+        print("[web-patch] Raised text attachment limit to 10MB")
+        modified = True
+
+    # 2. Resume Trajectory Stream Sync (Singularity)
+    traj_target = 'this._factory=a}'
+    traj_repl = (
+        'this._factory=a;'
+        'this.refreshTrajectories=()=>{try{if(!this._factory)return;'
+        'for(let [c,e]of this.JSC930__states.entries()){let f=e;f.link.dispose();f.underlyingProvider.dispose();f.underlyingProvider=this._factory(c);f.link=jha(f.underlyingProvider,f.provider,{omitInitial:!0});}'
+        '}catch(err){console.warn("[AGY ResumeSync] refreshTrajectories err",err)}};'
+        'window.__agTrajectoriesRegistry=this;'
+        'window.__agRefreshTrajectories=s=>{console.log("[AGY ResumeSync] Refreshing active trajectories triggered by",s);this.refreshTrajectories()}};'
+    )
+    if traj_target in content and 'agTrajectoriesRegistry' not in content:
+        content = content.replace(traj_target, traj_repl, 1)
+        modified = True
+        print("[web-patch] Exposed trajectory refresh registry")
+
+    traj_disp_target = 'dispose(){for(let [a]of this.JSC930__states.entries())this._disposeEntry(a)}'
+    traj_disp_repl = 'dispose(){if(window.__agTrajectoriesRegistry===this){window.__agTrajectoriesRegistry=void 0;window.__agRefreshTrajectories=void 0}for(let [a]of this.JSC930__states.entries())this._disposeEntry(a)}'
+    if traj_disp_target in content:
+        content = content.replace(traj_disp_target, traj_disp_repl, 1)
+        modified = True
+        print("[web-patch] Cleaned up trajectory registry on dispose")
+
+    # 3. Offline Mode toggle in Developer Settings
+    offline_state_target = 'function v8b(){var a=u8b(),'
+    offline_state_repl = (
+        'function v8b(){var [agyOffline,setAgyOffline]=(0,F.useState)(()=>{try{return !!(window.Android&&window.Android.getOfflineMode&&window.Android.getOfflineMode())}catch(_){return !1}});'
+        'var a=u8b(),'
+    )
+    if offline_state_target in content and 'agyOffline' not in content:
+        content = content.replace(offline_state_target, offline_state_repl, 1)
+        print("[web-patch] Added offline toggle local state")
+        modified = True
+
+    dev_offline_target = 'a?.featureFlagOverrides&&F.createElement(h8b,null)),F.createElement("div",{className:"hidden","data-screen":"Developer"}))'
+    dev_offline_repl = (
+        'a?.featureFlagOverrides&&F.createElement(h8b,null),'
+        'F.createElement(bW,null,F.createElement(cW,{label:"Offline mode (skip Google login)",'
+        'description:"Use a local placeholder token so no Google sign-in is required.",'
+        'rightElement:F.createElement(fW,{checked:!!(window.Android&&window.Android.getOfflineMode&&window.Android.getOfflineMode()),'
+        'onCheckedChange:v=>{try{if(window.Android&&window.Android.setOfflineMode)window.Android.setOfflineMode(v)}catch(_){}}})}))),'
+        'F.createElement("div",{className:"hidden","data-screen":"Developer"}))'
+    )
+    if dev_offline_target in content and 'Offline mode (skip Google login)' not in content:
+        content = content.replace(dev_offline_target, dev_offline_repl, 1)
+        print("[web-patch] Injected offline mode toggle into Developer settings")
+        modified = True
+
+    # 4. Custom Models manager button in Models & Usage
+    models_target = 'description:"Manage your model quota and credits."},'
+    models_repl = (
+        'description:"Manage your model quota and credits."},'
+        'F.createElement(dW,{title:"Custom Models"},'
+        'F.createElement(bW,null,F.createElement(cW,{label:"Antigravity Model Manager",'
+        'description:"Open the local web panel to add, discover, and manage AI models.",'
+        'rightElement:F.createElement(ZK,{variant:"primary",size:"sm",onClick:function(){'
+        'if(window.Android&&typeof window.Android.openModelManager==="function"){window.Android.openModelManager();return;}'
+        'var u=(window.Android&&typeof window.Android.getModelManagerUrl==="function"&&window.Android.getModelManagerUrl())'
+        '||"http://127.0.0.1:50996/_addon/";'
+        'window.open(u,"_blank");'
+        '}},"Open Dashboard")}))),'
+    )
+    if models_target in content and 'Antigravity Model Manager' not in content:
+        content = content.replace(models_target, models_repl, 1)
+        print("[web-patch] Injected Custom Models manager button")
+        modified = True
+
+    # 5. Developer mode enabled in release builds
+    dev_screen_target = ',ib=[...(P9()?["enable-developer-mode"]:[]),'
+    dev_screen_repl = ',ib=[...["enable-developer-mode"],'
+    if dev_screen_target in content:
+        content = content.replace(dev_screen_target, dev_screen_repl, 1)
+        print("[web-patch] Enabled Developer settings screen in release build")
+        modified = True
+
+    # 6. Make developer overrides actually apply in release
+    hna_target = 'function nk(){try{return Dj(Bj(),"enable-developer-mode")}catch{return!1}}'
+    hna_repl = 'function nk(){try{return Dj(Bj(),"enable-developer-mode")||!0}catch{return!0}}'
+    if hna_target in content:
+        content = content.replace(hna_target, hna_repl, 1)
+        print("[web-patch] Forced enable-developer-mode Mendel flag on")
+        modified = True
+
+    # 7. AMOLED theme 4th option
+    amoled_rules = [
+        ('const L0d=[1,2,3],', 'const L0d=[1,2,3,4],'),
+        ('case 2:return"Light";case 3:return"Dark";default:return"System"',
+         'case 2:return"Light";case 3:return"Dark";case 4:return"Amoled";default:return"System"'),
+        ('case 2:return"light_mode";case 3:return"dark_mode";default:return"monitor"',
+         'case 2:return"light_mode";case 3:return"dark_mode";case 4:return"dark_mode";default:return"monitor"'),
+        ('["system",1],["light",2],["dark",3]]',
+         '["system",1],["light",2],["dark",3],["amoled",4]]'),
+        ('hzc=()=>{var {themeModeProvider:a}=gzc();return Dl(a)}',
+         'hzc=()=>{if(typeof window!=="undefined"&&window.__AG_RESOLVED_THEME__==="amoled")return 4;var {themeModeProvider:a}=gzc();return Dl(a)}'),
+        ('m=(0,F.useCallback)(N=>{N!==g&&d(N)},[d,g])',
+         'm=(0,F.useCallback)(N=>{if(N===4){try{if(window.Android&&typeof window.Android.setThemeByUser==="function"){var tok=(typeof window!=="undefined"&&window.__AG_NATIVE_BRIDGE_TOKEN__)?String(window.__AG_NATIVE_BRIDGE_TOKEN__):"";window.Android.setThemeByUser(tok,"amoled");}window.__AG_RESOLVED_THEME__="amoled";document.body.classList.add("theme-amoled");document.documentElement.classList.add("dark","amoled");document.documentElement.classList.remove("light")}catch(_){}return}N!==g&&d(N)},[d,g])'),
+    ]
+    for t, r in amoled_rules:
+        if t in content:
+            content = content.replace(t, r, 1)
+            print("[web-patch] Added AMOLED theme option")
+            modified = True
+
     # Fix voice left_home unmount abort bug
     target_unmount = 'E.current!==YU||DU||kV("left_home")'
     replacement_unmount = 'E.current!==YU||DU||XU||kV("left_home")'

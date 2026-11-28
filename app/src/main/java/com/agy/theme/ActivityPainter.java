@@ -13,11 +13,11 @@ public final class ActivityPainter {
     private ActivityPainter() {
     }
 
-    public static void apply(Activity activity, boolean dark) {
+    public static void apply(Activity activity, boolean dark, int bgColor) {
         if (activity == null) {
             return;
         }
-        int bg = dark ? ThemeColors.COLOR_DARK : ThemeColors.COLOR_LIGHT;
+        int bg = bgColor;
         Window window = activity.getWindow();
         if (window == null) {
             return;
